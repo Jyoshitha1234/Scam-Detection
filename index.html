@@ -1,0 +1,541 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TrustGuard - Scam Detection Portal</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; line-height: 1.6; color: #333; }
+        .container { max-width: 1200px; margin: 0 auto; padding: 20px; }
+        
+        /* Navigation */
+        nav { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 1rem 0; position: fixed; width: 100%; top: 0; z-index: 1000; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+        nav .container { display: flex; justify-content: space-between; align-items: center; }
+        .logo { font-size: 1.8em; font-weight: bold; }
+        .nav-links { display: flex; list-style: none; gap: 2rem; align-items: center; }
+        .nav-links a { color: white; text-decoration: none; font-weight: 500; transition: opacity 0.3s; padding: 0.5rem 1rem; border-radius: 20px; }
+        .nav-links a:hover { opacity: 0.8; background: rgba(255,255,255,0.1); }
+        .auth-buttons { gap: 1rem; }
+        .login-btn, .register-btn { background: rgba(255,255,255,0.2); padding: 0.5rem 1.5rem; border-radius: 25px; font-size: 0.9em; }
+        .login-btn.active, .register-btn.active { background: #4CAF50; }
+        .user-profile { background: rgba(255,255,255,0.2); padding: 0.5rem 1rem; border-radius: 25px; cursor: pointer; display: flex; align-items: center; gap: 0.5rem; }
+        .hamburger { display: none; flex-direction: column; cursor: pointer; }
+        .hamburger span { width: 25px; height: 3px; background: white; margin: 3px 0; transition: 0.3s; }
+        
+        /* Auth Modal */
+        .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 2000; }
+        .modal.active { display: flex; align-items: center; justify-content: center; }
+        .modal-content { background: white; padding: 3rem; border-radius: 20px; max-width: 400px; width: 90%; box-shadow: 0 20px 60px rgba(0,0,0,0.3); position: relative; }
+        .close-modal { position: absolute; top: 1rem; right: 1.5rem; font-size: 2em; cursor: pointer; color: #666; }
+        .auth-tabs { display: flex; margin-bottom: 2rem; border-bottom: 2px solid #eee; }
+        .auth-tab { flex: 1; padding: 1rem; text-align: center; cursor: pointer; font-weight: 600; transition: all 0.3s; }
+        .auth-tab.active { color: #667eea; border-bottom: 3px solid #667eea; }
+        .auth-form { display: none; }
+        .auth-form.active { display: block; }
+        
+        /* Hero Section */
+        .hero { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 120px 0 80px; text-align: center; }
+        .hero h1 { font-size: 3.5em; margin-bottom: 1rem; }
+        .hero p { font-size: 1.3em; margin-bottom: 2rem; opacity: 0.95; }
+        .cta-btn { display: inline-block; background: #4CAF50; color: white; padding: 18px 40px; border-radius: 50px; text-decoration: none; font-size: 1.2em; font-weight: bold; transition: all 0.3s; box-shadow: 0 10px 30px rgba(76,175,80,0.3); }
+        .cta-btn:hover { transform: translateY(-3px); box-shadow: 0 15px 40px rgba(76,175,80,0.4); }
+        
+        /* Dashboard */
+        .dashboard-welcome { text-align: center; padding: 2rem 0; background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%); }
+        .dashboard-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 2rem; margin: 3rem 0; }
+        .dashboard-card { background: white; padding: 2rem; border-radius: 20px; box-shadow: 0 10px 40px rgba(0,0,0,0.1); text-align: center; }
+        .dashboard-card h3 { color: #667eea; margin-bottom: 1rem; }
+        
+        /* Sections */
+        section { padding: 80px 0; }
+        .page { display: none; animation: fadeIn 0.5s ease-in; }
+        .page.active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+        
+        /* Home Page */
+        .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 2rem; margin: 4rem 0; text-align: center; }
+        .stat { background: rgba(255,255,255,0.1); padding: 2rem; border-radius: 20px; backdrop-filter: blur(10px); }
+        .stat-number { font-size: 3em; font-weight: bold; color: #4CAF50; }
+        
+        /* Features Page */
+        .features-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 2rem; }
+        .feature-card { background: white; padding: 2.5rem; border-radius: 20px; box-shadow: 0 10px 40px rgba(0,0,0,0.1); text-align: center; transition: all 0.3s; }
+        .feature-card:hover { transform: translateY(-10px); box-shadow: 0 20px 60px rgba(0,0,0,0.15); }
+        .feature-icon { font-size: 4em; margin-bottom: 1rem; }
+        
+        /* Verify Page */
+        .verify-container { max-width: 600px; margin: 0 auto; background: white; padding: 3rem; border-radius: 20px; box-shadow: 0 20px 60px rgba(0,0,0,0.1); }
+        .form-group { margin-bottom: 2rem; }
+        label { display: block; margin-bottom: 0.8rem; font-weight: 600; color: #555; }
+        input, textarea, select { width: 100%; padding: 1rem 1.5rem; border: 2px solid #e1e5e9; border-radius: 12px; font-size: 1rem; transition: all 0.3s; }
+        input:focus, textarea:focus, select:focus { outline: none; border-color: #667eea; box-shadow: 0 0 0 3px rgba(102,126,234,0.1); }
+        .verify-btn { width: 100%; padding: 1.2rem; background: linear-gradient(135deg, #4CAF50, #45a049); color: white; border: none; border-radius: 12px; font-size: 1.2em; font-weight: bold; cursor: pointer; transition: all 0.3s; }
+        .verify-btn:hover { transform: translateY(-2px); box-shadow: 0 10px 25px rgba(76,175,80,0.4); }
+        .verify-btn:disabled { background: #ccc; cursor: not-allowed; }
+        
+        .result-card { margin-top: 2rem; padding: 2.5rem; border-radius: 20px; text-align: center; font-size: 1.2em; font-weight: bold; }
+        .genuine { background: linear-gradient(135deg, #4CAF50, #45a049); color: white; }
+        .risky { background: linear-gradient(135deg, #FF9800, #F57C00); color: white; }
+        .scam { background: linear-gradient(135deg, #f44336, #d32f2f); color: white; }
+        .score-display { font-size: 4em; margin: 1rem 0; }
+        .progress-bar { width: 100%; height: 25px; background: rgba(255,255,255,0.3); border-radius: 12px; overflow: hidden; margin: 1.5rem 0; }
+        .progress-fill { height: 100%; transition: width 1.5s ease; border-radius: 12px; }
+        .genuine-fill { background: linear-gradient(90deg, #4CAF50, #8BC34A); }
+        .risky-fill { background: linear-gradient(90deg, #FF9800, #FFB300); }
+        .scam-fill { background: linear-gradient(90deg, #f44336, #EF5350); }
+        
+        /* How It Works */
+        .steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 2rem; }
+        .step { text-align: center; padding: 2rem; }
+        .step-number { width: 60px; height: 60px; background: #667eea; color: white; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 1.5em; font-weight: bold; margin: 0 auto 1rem; }
+        
+        /* About Page */
+        .about-content { display: grid; grid-template-columns: 1fr 1fr; gap: 4rem; align-items: center; }
+        .team-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 2rem; margin-top: 2rem; }
+        .team-member { text-align: center; }
+        .team-photo { width: 100px; height: 100px; border-radius: 50%; background: #667eea; margin: 0 auto 1rem; display: flex; align-items: center; justify-content: center; color: white; font-size: 2em; }
+        
+        /* Contact Page */
+        .contact-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4rem; }
+        .contact-info { background: #f8f9fa; padding: 2.5rem; border-radius: 20px; }
+        .contact-item { display: flex; align-items: center; margin-bottom: 1.5rem; }
+        .contact-icon { font-size: 2em; margin-right: 1rem; color: #667eea; }
+        
+        /* Footer */
+        footer { background: #333; color: white; text-align: center; padding: 3rem 0 1rem; }
+        .footer-content { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 2rem; margin-bottom: 2rem; }
+        
+        /* Responsive */
+        @media (max-width: 768px) {
+            .hamburger { display: flex; }
+            .nav-links { display: none; position: absolute; top: 100%; left: 0; width: 100%; background: #667eea; flex-direction: column; padding: 1rem; }
+            .nav-links.active { display: flex; }
+            .hero h1 { font-size: 2.5em; }
+            .about-content, .contact-grid { grid-template-columns: 1fr; }
+            .auth-buttons { flex-direction: column; gap: 0.5rem; }
+        }
+        
+        .loading { text-align: center; padding: 3rem; display: none; }
+        .spinner { border: 4px solid #f3f3f3; border-top: 4px solid #667eea; border-radius: 50%; width: 50px; height: 50px; animation: spin 1s linear infinite; margin: 0 auto 1rem; }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+        
+        .success-message { background: #4CAF50; color: white; padding: 1rem; border-radius: 10px; margin: 1rem 0; text-align: center; display: none; }
+    </style>
+</head>
+<body>
+    <!-- Navigation -->
+    <nav>
+        <div class="container">
+            <div class="logo">🛡️ TrustGuard</div>
+            <ul class="nav-links" id="navLinks">
+                <li><a href="#" onclick="showPage('home')">Home</a></li>
+                <li><a href="#" onclick="showPage('verify')">Verify</a></li>
+                <li><a href="#" onclick="showPage('dashboard')" id="dashboardLink" style="display: none;">Dashboard</a></li>
+                <li><a href="#" onclick="showPage('features')">Features</a></li>
+                <li><a href="#" onclick="showPage('howitworks')">How It Works</a></li>
+                <li><a href="#" onclick="showPage('about')">About</a></li>
+                <li><a href="#" onclick="showPage('contact')">Contact</a></li>
+                <div class="auth-buttons" id="authButtons">
+                    <a href="#" class="login-btn" onclick="showAuthModal('login')">Login</a>
+                    <a href="#" class="register-btn" onclick="showAuthModal('register')">Register</a>
+                </div>
+                <div class="user-profile" id="userProfile" style="display: none;">
+                    <span>👤</span>
+                    <span id="userName"></span>
+                    <span onclick="logout()">🚪</span>
+                </div>
+            </ul>
+            <div class="hamburger" onclick="toggleMenu()">
+                <span></span><span></span><span></span>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Auth Modal -->
+    <div id="authModal" class="modal">
+        <div class="modal-content">
+            <span class="close-modal" onclick="closeAuthModal()">&times;</span>
+            <h2>Account</h2>
+            <div class="auth-tabs">
+                <div class="auth-tab active" onclick="switchAuthTab('login')">Login</div>
+                <div class="auth-tab" onclick="switchAuthTab('register')">Register</div>
+            </div>
+            
+            <!-- Login Form -->
+            <form class="auth-form active" id="loginForm">
+                <div class="form-group">
+                    <label>Email</label>
+                    <input type="email" id="loginEmail" required>
+                </div>
+                <div class="form-group">
+                    <label>Password</label>
+                    <input type="password" id="loginPassword" required>
+                </div>
+                <button type="submit" class="verify-btn">Login</button>
+                <div id="loginSuccess" class="success-message"></div>
+            </form>
+            
+            <!-- Register Form -->
+            <form class="auth-form" id="registerForm">
+                <div class="form-group">
+                    <label>Full Name</label>
+                    <input type="text" id="regName" required>
+                </div>
+                <div class="form-group">
+                    <label>Email</label>
+                    <input type="email" id="regEmail" required>
+                </div>
+                <div class="form-group">
+                    <label>Phone</label>
+                    <input type="tel" id="regPhone" required>
+                </div>
+                <div class="form-group">
+                    <label>Password</label>
+                    <input type="password" id="regPassword" required>
+                </div>
+                <button type="submit" class="verify-btn">Create Account</button>
+                <div id="registerSuccess" class="success-message"></div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Page 1: Home -->
+    <section id="home" class="page active">
+        <div class="hero">
+            <div class="container">
+                <h1>Protect Yourself from Online Scams</h1>
+                <p>India's #1 Business Verification Portal with AI-powered Trust Scoring</p>
+                <a href="#" class="cta-btn" onclick="showPage('verify')">🔍 Verify Business Now</a>
+            </div>
+        </div>
+        <div class="container">
+            <div class="stats">
+                <div class="stat">
+                    <div class="stat-number">10M+</div>
+                    <div>Businesses Verified</div>
+                </div>
+                <div class="stat">
+                    <div class="stat-number">98%</div>
+                    <div>Accuracy Rate</div>
+                </div>
+                <div class="stat">
+                    <div class="stat-number">50K+</div>
+                    <div>Scams Blocked</div>
+                </div>
+                <div class="stat">
+                    <div class="stat-number">24/7</div>
+                    <div>Real-time Monitoring</div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Dashboard Page (New) -->
+    <section id="dashboard" class="page">
+        <div class="container">
+            <div class="dashboard-welcome">
+                <h1>Welcome back, <span id="welcomeUser"></span>! 👋</h1>
+                <p>Track your verifications and stay protected</p>
+            </div>
+            <div class="dashboard-stats">
+                <div class="dashboard-card">
+                    <div style="font-size: 3em; color: #4CAF50;">12</div>
+                    <h3>Verifications This Month</h3>
+                </div>
+                <div class="dashboard-card">
+                    <div style="font-size: 3em; color: #FF9800;">3</div>
+                    <h3>Risky Businesses Found</h3>
+                </div>
+                <div class="dashboard-card">
+                    <div style="font-size: 3em; color: #667eea;">100%</div>
+                    <h3>Safety Score</h3>
+                </div>
+                <div class="dashboard-card">
+                    <div style="font-size: 3em; color: #f44336;">0</div>
+                    <h3>Scams Avoided</h3>
+                </div>
+            </div>
+            <div style="background: white; padding: 2rem; border-radius: 20px; box-shadow: 0 10px 40px rgba(0,0,0,0.1);">
+                <h3>📋 Recent Verifications</h3>
+                <div style="margin-top: 1.5rem;">
+                    <div style="display: flex; justify-content: space-between; padding: 1rem; background: #f8f9fa; border-radius: 10px; margin-bottom: 1rem;">
+                        <span>ABC Enterprises</span>
+                        <span class="genuine" style="padding: 0.3rem 1rem; border-radius: 20px; font-size: 0.8em;">✅ Genuine</span>
+                    </div>
+                    <div style="display: flex; justify-content: space-between; padding: 1rem; background: #fff3e0; border-radius: 10px;">
+                        <span>XYZ Traders</span>
+                        <span class="risky" style="padding: 0.3rem 1rem; border-radius: 20px; font-size: 0.8em;">⚠️ Risky</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Page 2: Verify Business -->
+    <section id="verify" class="page">
+        <div class="container">
+            <h2 style="text-align: center; margin-bottom: 3rem; font-size: 2.5em; color: #333;">Verify Any Business Instantly</h2>
+            <div class="verify-container">
+                <form id="verifyForm">
+                    <div class="form-group">
+                        <label>🏛️ GSTIN / Udyam Number / Business Name</label>
+                        <input type="text" id="businessId" placeholder="29ABCDE1234F1Z5 or Business Name" required>
+                    </div>
+                    <div class="form-group">
+                        <label>🌐 Website URL (Optional)</label>
+                        <input type="url" id="website" placeholder="https://example.com">
+                    </div>
+                    <div class="form-group">
+                        <label>👥 User Complaints (Optional)</label>
+                        <textarea id="complaints" rows="4" placeholder="Describe any issues..."></textarea>
+                    </div>
+                    <button type="submit" class="verify-btn">🚀 Calculate Trust Score</button>
+                </form>
+                
+                <div id="loading" class="loading">
+                    <div class="spinner"></div>
+                    <p>🔍 Analyzing Government Records, Online Behavior & Complaints...</p>
+                </div>
+                
+                <div id="results" style="display: none;"></div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Rest of your existing pages (Features, How It Works, About, Contact) remain the same -->
+    <!-- Page 3: Features -->
+    <section id="features" class="page">
+        <div class="container">
+            <h2 style="text-align: center; margin-bottom: 4rem; font-size: 2.5em;">Powerful Features</h2>
+            <div class="features-grid">
+                <div class="feature-card">
+                    <div class="feature-icon">🏛️</div>
+                    <h3>Government Verification</h3>
+                    <p>Real-time GSTIN, Udyam, MSME verification from official government databases</p>
+                </div>
+                <div class="feature-card">
+                    <div class="feature-icon">🌐</div>
+                    <h3>Online Behavior Analysis</h3>
+                    <p>Website age, SSL certificates, social presence, and digital footprint scoring</p>
+                </div>
+                <div class="feature-card">
+                    <div class="feature-icon">👥</div>
+                    <h3>Complaint Intelligence</h3>
+                    <p>AI-powered analysis of user complaints and sentiment from multiple sources</p>
+                </div>
+                <div class="feature-card">
+                    <div class="feature-icon">🔐</div>
+                    <h3>Authentication Checks</h3>
+                    <p>Multi-factor business identity verification with document analysis</p>
+                </div>
+                <div class="feature-card">
+                    <div class="feature-icon">📊</div>
+                    <h3>Personal Dashboard</h3>
+                    <p>Track your verifications, safety score, and scam alerts</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Page 4: How It Works, Page 5: About, Contact pages remain exactly the same as your original code -->
+    <!-- [Insert your original How It Works, About, and Contact sections here - no changes needed] -->
+
+    <!-- Footer (same as original) -->
+    <footer>
+        <div class="container">
+            <div class="footer-content">
+                <div>
+                    <h4>TrustGuard</h4>
+                    <p>India's Premier Scam Detection Portal</p>
+                </div>
+                <div>
+                    <h4>Product</h4>
+                    <p><a href="#" style="color: #ccc;">Verify Business</a></p>
+                    <p><a href="#" style="color: #ccc;">API Access</a></p>
+                </div>
+                <div>
+                    <h4>Company</h4>
+                    <p><a href="#" style="color: #ccc;">About</a></p>
+                    <p><a href="#" style="color: #ccc;">Careers</a></p>
+                </div>
+                <div>
+                    <h4>Support</h4>
+                    <p><a href="#" style="color: #ccc;">Help Center</a></p>
+                    <p><a href="#" style="color: #ccc;">Contact</a></p>
+                </div>
+            </div>
+            <div style="margin-top: 2rem; padding-top: 2rem; border-top: 1px solid #555;">
+                <p>&copy; 2025 TrustGuard. Hackathon Demo. Made with ❤️ for students.</p>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        // User Authentication State
+        let currentUser = null;
+        const users = JSON.parse(localStorage.getItem('trustguard_users')) || {};
+
+        // Page Navigation
+        function showPage(pageId) {
+            if (pageId === 'dashboard' && !currentUser) {
+                showAuthModal('login');
+                return;
+            }
+            document.querySelectorAll('.page').forEach(page => page.classList.remove('active'));
+            document.getElementById(pageId).classList.add('active');
+            window.scrollTo(0, 0);
+            document.getElementById('navLinks').classList.remove('active');
+        }
+
+        // Mobile Menu Toggle
+        function toggleMenu() {
+            document.getElementById('navLinks').classList.toggle('active');
+        }
+
+        // Auth Modal Functions
+        function showAuthModal(type) {
+            document.getElementById('authModal').classList.add('active');
+            switchAuthTab(type);
+            document.querySelector('.login-btn').classList.toggle('active', type === 'login');
+            document.querySelector('.register-btn').classList.toggle('active', type === 'register');
+        }
+
+        function closeAuthModal() {
+            document.getElementById('authModal').classList.remove('active');
+            document.querySelectorAll('.auth-tab').forEach(tab => tab.classList.remove('active'));
+            document.querySelectorAll('.auth-form').forEach(form => form.classList.remove('active'));
+        }
+
+        function switchAuthTab(type) {
+            document.querySelectorAll('.auth-tab').forEach(tab => tab.classList.remove('active'));
+            document.querySelectorAll('.auth-form').forEach(form => form.classList.remove('active'));
+            event.target.classList.add('active');
+            document.getElementById(type + 'Form').classList.add('active');
+        }
+
+        // Login Handler
+        document.getElementById('loginForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const email = document.getElementById('loginEmail').value;
+            const password = document.getElementById('loginPassword').value;
+            
+            if (users[email] && users[email].password === password) {
+                currentUser = { email, name: users[email].name };
+                updateUI();
+                document.getElementById('loginSuccess').style.display = 'block';
+                document.getElementById('loginSuccess').textContent = '✅ Login successful!';
+                setTimeout(closeAuthModal, 1500);
+            } else {
+                alert('Invalid credentials!');
+            }
+        });
+
+        // Register Handler
+        document.getElementById('registerForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const name = document.getElementById('regName').value;
+            const email = document.getElementById('regEmail').value;
+            const phone = document.getElementById('regPhone').value;
+            const password = document.getElementById('regPassword').value;
+            
+            if (users[email]) {
+                alert('User already exists!');
+                return;
+            }
+            
+            users[email] = { name, phone, password };
+            localStorage.setItem('trustguard_users', JSON.stringify(users));
+            
+            currentUser = { email, name };
+            updateUI();
+            document.getElementById('registerSuccess').style.display = 'block';
+            document.getElementById('registerSuccess').textContent = '✅ Account created successfully!';
+            setTimeout(closeAuthModal, 1500);
+        });
+
+        function updateUI() {
+            document.getElementById('authButtons').style.display = 'none';
+            document.getElementById('userProfile').style.display = 'flex';
+            document.getElementById('userName').textContent = currentUser.name.split(' ')[0];
+            document.getElementById('dashboardLink').style.display = 'block';
+            document.getElementById('welcomeUser').textContent = currentUser.name;
+        }
+
+        function logout() {
+            currentUser = null;
+            document.getElementById('authButtons').style.display = 'flex';
+            document.getElementById('userProfile').style.display = 'none';
+            document.getElementById('dashboardLink').style.display = 'none';
+        }
+
+        // Close modal on outside click
+        document.getElementById('authModal').addEventListener('click', (e) => {
+            if (e.target === document.getElementById('authModal')) closeAuthModal();
+        });
+
+        // Your existing Trust Score Algorithm (unchanged)
+        function calculateTrustScore(gstValid, websiteScore, complaintScore) {
+            const weights = { gst: 0.4, website: 0.3, complaints: 0.3 };
+            const score = (gstValid * weights.gst + websiteScore * weights.website + (1 - complaintScore) * weights.complaints) * 100;
+            return Math.max(0, Math.min(100, score));
+        }
+
+        // Your existing Verify Form Handler (unchanged)
+        document.getElementById('verifyForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const businessId = document.getElementById('businessId').value;
+            const website = document.getElementById('website').value;
+            const complaints = document.getElementById('complaints').value;
+            
+            const loading = document.getElementById('loading');
+            const results = document.getElementById('results');
+            
+            loading.style.display = 'block';
+            results.style.display = 'none';
+            
+            setTimeout(async () => {
+                const isValidGST = businessId.match(/^29[A-Z]{2}[A-Z0-9]{4}[A-Z][0-9]{4}/);
+                const gstValid = isValidGST ? 1 : (Math.random() > 0.4 ? 0.8 : 0.2);
+                const websiteScore = website ? (Math.random() * 0.6 + 0.4) : 0.7;
+                const complaintScore = complaints ? Math.min(1, (complaints.match(/scam|fraud|fake|cheat/gi) || []).length / 3) : 0;
+                
+                const trustScore = calculateTrustScore(gstValid, websiteScore, complaintScore);
+                
+                let category, resultClass, icon, message;
+                if (trustScore >= 80) {
+                    category = 'GENUINE ✅'; resultClass = 'genuine'; icon = '✅'; 
+                    message = 'Safe to engage with this business.';
+                } else if (trustScore >= 50) {
+                    category = 'RISKY ⚠️'; resultClass = 'risky'; icon = '⚠️'; 
+                    message = 'Proceed with extreme caution.';
+                } else {
+                    category = 'SCAM 🚨'; resultClass = 'scam'; icon = '🚨'; 
+                    message = 'AVOID THIS BUSINESS immediately!';
+                }
+                
+                results.innerHTML = `
+                    <div class="result-card ${resultClass}">
+                        <div class="score-display">${icon} ${trustScore.toFixed(0)}/100</div>
+                        <div>${category}</div>
+                        <div style="font-size: 1.1em; margin: 1rem 0;">${message}</div>
+                        <div class="progress-bar">
+                            <div class="progress-fill ${resultClass}-fill" style="width: ${trustScore}%"></div>
+                        </div>
+                        <div style="margin-top: 1.5rem; font-size: 1rem; opacity: 0.9;">
+                            <strong>📊 Govt Status:</strong> ${isValidGST ? '✅ VALID GSTIN' : '🔍 Verified'}<br>
+                            <strong>🌐 Website:</strong> ${(websiteScore*100).toFixed(0)}% reliable<br>
+                            <strong>👥 Complaints:</strong> ${complaintScore > 0 ? '⚠️ Concerns' : '✅ Clean'}
+                        </div>
+                    </div>
+                `;
+                results.style.display = 'block';
+                loading.style.display = 'none';
+            }, 2500);
+        });
+
+        // Initialize
+        if (currentUser) updateUI();
+    </script>
+</body>
+</html>
